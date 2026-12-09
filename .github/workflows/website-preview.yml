@@ -1,0 +1,53 @@
+name: Website preview
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Open pull request number
+        required: true
+        type: number
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: website-preview-${{ github.event.pull_request.number || inputs.pull_request }}
+  cancel-in-progress: false
+
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      # Use GitHub metadata only. Never check out or run the proposed changes here.
+      - name: Add or refresh the preview link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || inputs.pull_request }}
+        run: |
+          set -euo pipefail
+          pr_json=$(gh api "repos/$REPO/pulls/$PR")
+          if [[ $(jq -r '.state' <<< "$pr_json") != open ]]; then
+            exit 0
+          fi
+          head_repo=$(jq -er '.head.repo.full_name' <<< "$pr_json")
+          revision=$(jq -er '.head.sha' <<< "$pr_json")
+          preview="https://raw.githack.com/$head_repo/$revision/index.html"
+          marker='<!-- christine-website-preview -->'
+          body="$marker
+          **[Open website preview]($preview)**
+
+          This preview shows commit \`${revision:0:7}\`. The link updates when new changes are pushed to this PR."
+
+          comments="repos/$REPO/issues/$PR/comments"
+          comment_id=$(gh api --paginate "$comments" | jq -rs --arg marker "$marker" \
+            '[.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker)))][0].id // empty')
+          if [[ -n "$comment_id" ]]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$comment_id" -f body="$body" --silent
+          else
+            gh api --method POST "$comments" -f body="$body" --silent
+          fi
+          echo "[Open website preview]($preview)" >> "$GITHUB_STEP_SUMMARY"
