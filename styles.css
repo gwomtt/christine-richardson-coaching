@@ -74,16 +74,16 @@
 /* One quiet reveal per section. Content is visible before JavaScript runs. */
 @media (prefers-reduced-motion: no-preference) {
   .section-glide:not(:focus-within) {
-    animation: section-glide-in 560ms cubic-bezier(.21, .61, .35, 1);
+    animation: section-glide-in 740ms cubic-bezier(.21, .61, .35, 1);
   }
   @keyframes section-glide-in {
-    from { opacity: .66; transform: translateY(12px); }
+    from { opacity: .52; transform: translateY(22px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @media (max-width: 620px) {
-    .section-glide:not(:focus-within) { animation-duration: 440ms; }
+    .section-glide:not(:focus-within) { animation-duration: 620ms; }
     @keyframes section-glide-in {
-      from { opacity: .74; transform: translateY(8px); }
+      from { opacity: .58; transform: translateY(16px); }
       to { opacity: 1; transform: translateY(0); }
     }
   }
